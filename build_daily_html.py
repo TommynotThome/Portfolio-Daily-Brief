@@ -502,32 +502,13 @@ ORDERS = [
 
     # 【2026-11-09】用户确认「目前已经没有挂单」：$87.59 那笔已撤。
     #   挂单表清空的连带效果：挂单闸门转正常、free_cash 不再被在途占用、评分回升。
-    # 01/03 的 VXUS $83.00 × 0.3855 股已于 02/20 成交 → 移到 FILLED，不能再留在挂单表
+    # 01/03 的 VXUS $83.00 × 0.40 股已于 02/20 成交 → 移到 FILLED，不能再留在挂单表
 ]
 # 在途金额（挂单表里的钱）—— 模块级，供 06 节的 free_cash 与闸门共用
 _inflight_amt = sum(_o[4] for _o in ORDERS)
 
 # 已成交回执 —— 成交的单一律移到这里，不再出现在挂单表里
-FILLED = [
-    dict(sym='QQQM', cn='纳指100', kind='etf', px_ord=88.00,
-         px=85.00, sh=0.25, amt=49.97, fee=1.88,
-         when='01/02 开盘', note='成交价低于挂单价 -0.77%'),
-    dict(sym='SPYM', cn='标普500', kind='etf', px_ord=81.90,
-         px=81.90, sh=1.0, amt=81.90, fee=1.88,
-         when='01/03 盘中', note='入金落地第一笔，市价单（1 整股，SPYM 不支持碎股）'),
-    dict(sym='SPYM', cn='标普500', kind='etf', px_ord=82.00,
-         px=82.00, sh=3.0, amt=160.00, fee=1.88,
-         when='01/03 盘中', note='现金垫优化后加仓，补到 44%'),
-    dict(sym='QQQM', cn='纳指100', kind='etf', px_ord=271.00,
-         px=271.00, sh=0.2915, amt=78.99, fee=1.88,
-         when='11/18 盘中', note='碎股按金额下单，开盘后市价成交，无滑点'),
-    dict(sym='SPYM', cn='标普500', kind='etf', px_ord=85.60,
-         px=86.00, sh=5.0, amt=430.00, fee=1.88,
-         when='11/18 盘中', note='挂 $85.60、实际成交 $86.00（高于挂单 +0.47%），补到 70.7%'),
-    dict(sym='VXUS', cn='非美全球', kind='etf', px_ord=83.00,
-         px=83.00, sh=0.3855, amt=32.00, fee=1.88,
-         when='02/20 盘中', note='挂单价与成交价一致，补到<b>当时</b>的 10% 目标（现已改为 5%）'),
-]
+FILLED = _PF.get('filled_orders', [])
 
 # 今日可买股数（自适应价格）：可动用现金扣一笔手续费后能买几股 SPYM
 #   ⚠️ 必须把 SPYM 与 QQQM 两笔手续费都算进去，否则剩余现金会算成 9.6%（超过 6–9% 区间）
@@ -1179,7 +1160,7 @@ for k in POS:
     elif k == 'QQQM':
         note = ('<span class="tag g">回调单 01/02 成交</span> <b>%s</b>' % _mast('QQQM'))
     elif k == 'VXUS':
-        note = '%s；<b>02/20 已按 $83.00 补仓 0.3855 股</b>（补到<b>当时</b>的 10%% 目标 —— 现目标已改 5%%，这笔成了超配，只降不补）' % _mast('VXUS')
+        note = '%s；<b>02/20 已按 $83.00 补仓 0.40 股</b>（补到<b>当时</b>的 10%% 目标 —— 现目标已改 5%%，这笔成了超配，只降不补）' % _mast('VXUS')
     elif k == 'METU':
         note = ('母公司 META 01/06 <b>%s</b>、盘前 <b>%s</b> → METU 本时段 <b>%s</b>；<b>%s</b>，'
                 '距止损 $25 <b>%+.1f%%</b>'
@@ -2394,7 +2375,7 @@ NOWW = '现' if INTRADAY else '收'
 _CMT = {
     'SPYM': '核心宽基，波动最小的一档；<b>%s</b>' % _mast('SPYM'),
     'QQQM': '<span class="tag g">回调单 01/02 成交</span> 0.25 股 @ $85.00 → 持 <b>%.4f 股</b>，%s' % (POS['QQQM'], _mast('QQQM')),
-    'VXUS': '%s；<b>01/03 挂单 0.3855 股 @ $83</b>' % _mast('VXUS'),
+    'VXUS': '%s；<b>01/03 挂单 0.40 股 @ $83</b>' % _mast('VXUS'),
     'METU': '母公司 <b>META %s</b>，2 倍放大 → %s 贡献 <b>%s</b>；距 $34 需 <b>%+.2f%%</b>' % (
         pc(U['META']['chg_pct']), D_PREV, mo(MV['METU'] - PREVMV['METU']), (34 / LV['METU'] - 1) * 100),
 }
@@ -2562,7 +2543,7 @@ elif INTRADAY or _POST:
     # 费半统一走 ixp()（= sector_data 的最新价），与 05 节保持同一时点
     _T00H = ('账户 %s %+.2f%%，费半 %s' % (PHASE, _NAVP, ixp('SOXX')))
     if TODAY_TRADE:
-        _FLOAT2 = 0.2915 * (LLAST['QQQM'] - 271.0) + 5 * (LLAST['SPYM'] - 86.0)
+        _FLOAT2 = 0.25 * (LLAST['QQQM'] - 271.0) + 5 * (LLAST['SPYM'] - 86.0)
         _T00S = ('<b>今天两笔全部成交：%s，手续费 %s。</b>净值 %s 里，<b>%s 是刚付的手续费</b>，'
                  '其余 %s 是市价变动。两笔成交价与现价几乎一致（合计浮动 %s）—— '
                  '<b>没有滑点，因为买的是宽基、用的是限价单</b>。'
@@ -2645,7 +2626,7 @@ HTML = f'''<!DOCTYPE html>
 <body>
 
 <h1>美股每日战报</h1>
-<p class="meta">{HERO_DATE}<b> {PHASE}</b> · <b>配置 {T_SPYM:.0f}/{T_QQQM:.0f}/{T_VXUS:.0f}/{T_CASH:.0f}</b>：当前 SPYM {MV["SPYM"]/NAV*100:.1f}%、现金 {CASH/NAV*100:.1f}%、杠杆 0｜{_idx_tag()}：纳指 <b>{ixp('QQQ')}</b>、费半 <b>{ixp('SOXX')}</b>（SOXX 代理）、标普 <b>{ixp('SPY')}</b>｜ 行情时点 <b>{lq("SPYM").get("as_of") or LVASOF}</b>（{NAV_LABEL}）｜ 生成时间：{time.strftime('%m/%d %H:%M')} 北京 ｜ 配套文档：<a href="https://www.workbuddy.cn/space/d/2q7vxWtaSKcFeIomp1n8hs">投资总纲</a> · <a href="https://www.workbuddy.cn/space/d/kaPK8ddyDnN9Wp35GPpmcK">开新仓方案</a></p>
+<p class="meta">{HERO_DATE}<b> {PHASE}</b> · <b>配置 {T_SPYM:.0f}/{T_QQQM:.0f}/{T_VXUS:.0f}/{T_CASH:.0f}</b>：当前 SPYM {MV["SPYM"]/NAV*100:.1f}%、现金 {CASH/NAV*100:.1f}%、杠杆 0｜{_idx_tag()}：纳指 <b>{ixp('QQQ')}</b>、费半 <b>{ixp('SOXX')}</b>（SOXX 代理）、标普 <b>{ixp('SPY')}</b>｜ 行情时点 <b>{lq("SPYM").get("as_of") or LVASOF}</b>（{NAV_LABEL}）｜ 生成时间：{time.strftime('%m/%d %H:%M')} 北京 ｜ 配套文档：投资总纲（本地规则） · 开新仓方案（本地规则）</p>
 
 <div class="warn" style="font-size:14px">
 <b style="font-size:15px">🔴 {METU_EXIT_DATE} 执行了这套系统的第一次止损：METU 10 股 @ {mo(METU_EXIT)} —— 而那天费半 -6.7%、纳指创 6 月以来最大单日跌幅。</b><br>
@@ -3069,7 +3050,7 @@ HTML = f'''<!DOCTYPE html>
 <b>② 12/8–9 的 FOMC 是年内最后一票，12 月加息已定价 77.3%。</b>长久期资产（成长、2 倍 ETF）的估值天花板被压住，
 <b>所以"2 倍杠杆只减不加"这条在 12 月前不放松</b> —— 现在槽位是空的，正好。<br>
 <b>③ 新仓评估已暂停。</b>上一轮扫描（10/23，37 个标的、6 道关卡）的结论留在
-<a href="https://www.workbuddy.cn/space/d/kaPK8ddyDnN9Wp35GPpmcK"><b>《开新仓方案》</b></a> 里，
+<b>《开新仓方案》</b>（本地规则） 里，
 <b>个股不再有净值门槛（2026-11-17 取消）</b>，只按<b>收益对比</b>判：这一笔买它，是否比买 SPYM / QQQM 更划算（含手续费）。
 <b>现在 SPYM 缺口还在，所以"更划算"这一关它过不了</b> —— 这是相对收益的问题，不是净值大小的问题。<br>
 <span class="small">这不是"看空"，是<b>优先级</b>：先把 70% 的 SPYM 补齐，再谈第四条腿。缺 5.3pp 时开新仓，是把结构做乱。</span>
@@ -3143,7 +3124,7 @@ HTML = f'''<!DOCTYPE html>
   <tr><td>├ 手续费预留</td><td class="n">$20.00</td><td>约 10 笔 × $1.88</td></tr>
   <tr style="background:#EFF8F1"><td><b>└ 可自由动用</b></td><td class="n"><b>{mo(max(0, CASH - NAV*T_CASH_F - _inflight_amt))}</b></td><td><b>这就是今天要投出去的钱</b> —— 现金 {mo(CASH)} − {T_CASH:.0f}% 下限 {mo(NAV*T_CASH_F)} − 在途 {mo(_inflight_amt)}</td></tr>
   <tr><td>└ 市况开关读数</td><td class="n">横盘偏强</td><td>SPYM 自 9/30 {pc(MTD_SPYM)} → <b>名义可投 $260</b>（跌≥3% 投 $390 / 创新高投 $130）—— 11 月入金到账后按此决定投多少</td></tr>
-  <tr style="background:#EFF8F1"><td><b>└ 两轮部署</b></td><td class="n"><b>{mo(81.90+160.00+32+RB_FILL)}</b></td><td><b>全部落地</b>：01/03 轮 {mo(81.90+160.00+32)}（SPYM 10 股 + VXUS 0.3855 股）、{RB['date']} 轮 {mo(RB_FILL)}（SPYM {RB['qty']} 股）→ <b>现金 30.4% → {CASH/NAV*100:.1f}%，SPYM {MV['SPYM']/NAV*100:.0f}%</b></td></tr>
+  <tr style="background:#EFF8F1"><td><b>└ 两轮部署</b></td><td class="n"><b>{mo(81.90+160.00+32+RB_FILL)}</b></td><td><b>全部落地</b>：01/03 轮 {mo(81.90+160.00+32)}（SPYM 10 股 + VXUS 0.40 股）、{RB['date']} 轮 {mo(RB_FILL)}（SPYM {RB['qty']} 股）→ <b>现金 30.4% → {CASH/NAV*100:.1f}%，SPYM {MV['SPYM']/NAV*100:.0f}%</b></td></tr>
   <tr><td>└ 下次入金</td><td class="n">11 月</td><td>¥1,500–2,000 ≈ {mo(1500/USDC) if USDC else "—"}–{mo(2000/USDC) if USDC else "—"} —— 届时按市况开关决定投多少</td></tr>
   <tr><td>└ 加码刻度（原回撤闸门）</td><td class="n"><b>{mo(DD10)}</b></td><td><b>高水位 {mo(HWM)} × 0.9</b>（{HWM_SAVED_DATE} 起自动上移）—— <b>跌到这里不是卖，是加投</b>；当前距 {abs(DD10/NAV-1)*100:.1f}%</td></tr>
 
@@ -3195,7 +3176,7 @@ HTML = f'''<!DOCTYPE html>
 <h2><span class="no">11</span>开新仓候选池（六道关卡实时复算）</h2>
 <p class="h2sub">扫描 <b>{len(_NP)}</b> 个流动标的（11 个 SPDR + 8 个宽度/防守代理 + 19 个大盘股 + 3 个基准），
 <b>扫描时点 {_NP_ASOF or '—'}</b>（不是本节的实时价；要看实时请点行名看 K 线），
-<b>六道关卡逐条否决</b>。<b>完整推演、买点、止损与仓位算法在单独文档 <a href="https://www.workbuddy.cn/space/d/kaPK8ddyDnN9Wp35GPpmcK">《开新仓方案》</a>，本节只给结果。</b></p>
+<b>六道关卡逐条否决</b>。<b>完整推演、买点、止损与仓位算法在单独文档 《开新仓方案》（本地规则），本节只给结果。</b></p>
 
 <div class="say"><b>先说规则，再看表 —— 六道关卡按"现实里的否决顺序"排列：</b><br>
 <b>① 流动性</b> 20 日均美元成交额 ≥ $20M（买得进也卖得出）；<br>
@@ -3208,7 +3189,7 @@ HTML = f'''<!DOCTYPE html>
 
 {NEWPOS_HTML}
 
-<div class="warn"><b>📌 日报口径的结论（完整版见 <a href="https://www.workbuddy.cn/space/d/kaPK8ddyDnN9Wp35GPpmcK">《开新仓方案》</a>）：</b><br>
+<div class="warn"><b>📌 日报口径的结论（完整版见 《开新仓方案》（本地规则））：</b><br>
 <b>① 今天不开新仓。</b>可自由动用 {mo(max(0, CASH - NAV*T_CASH_F))} ——
 一笔 $300 时往返费只有 {FEE*2/300*100:.2f}%、{FEE*2*365/(300*0.10):.0f} 天回本；
 <b>但按现在的现金只能开 {mo(max(0, CASH - NAV*T_CASH_F))}，往返费升到 {FEE*2/max(1,CASH - NAV*0.12 - 90 - 20)*100:.2f}%、要 {FEE*2*365/max(1,CASH - NAV*0.12 - 90 - 20)/0.10:.0f} 天</b>。<br>

@@ -8,6 +8,26 @@
 
 ---
 
+## v2.0.0 · 交互看板
+
+用 Python 3.9+ 标准库即可离线体验，模拟账户和模拟行情由代码生成。直接下载 demo-daily-brief.html 用浏览器打开，或运行以下命令。
+
+~~~bash
+python market_v2.py --demo
+python test_market_v2.py
+~~~
+
+打开 .private/market-demo.html，选择标的、20/30/50 日周期和 RSI 或 MACD。趋势线点两次，水平线点一次。换设备或更换文件前导出画线。
+
+### 本地数据
+
+1. 在 .private 目录创建 portfolio.json，字段沿用下文账户示例。请填入 as_of、positions、cash、fee_per_trade。整股试算另需 high_52w（SPYM 52 周最高价），可选 budget 为模拟新增现金。缺少高点时暂停试算。
+2. 创建 .private/markets.json，按代码存储对象，每项的 a 字段是至少 50 条按日期升序排列的 [日期, 开, 高, 低, 收, 成交量]。日期格式 YYYY-MM-DD，交易日需一致。可选 ma 为最新 MA200，short、days、now、prev 为最新空头比例、回补天数、空头股数及上月股数。可用 market_v2.example() 查看结构。指数平滑指标建议提供更长历史。旧版 daily_data.json 不能直接替代该文件。
+3. 可选运行 python signals_v2.py YYYY-MM-DD TICKER，替换为交易日和公开股票代码（可多个）。仅查询指定代码，不读取账户。尝试读取 OptionCharts、Cboe 日线和 InsiderFinance 市场宽度。附加 --sec SYMBOL=CIK 或 --sec ALL=CIK 可查发行人 Form 4 或机构 13F 申报索引，按 SEC 要求在本机环境变量 SEC_CONTACT 填写联系信息。不要提交联系信息。已有 signals.json 不覆盖，请使用新的 --folder。网页结构、可用性和授权条款以来源为准，缺项应独立核对。
+4. 运行 python market_v2.py 生成 .private/market.html。可用 --folder 指定独立数据目录。输出包含私人账户，不要上传。未平仓量按到期日展示，不能用作方向概率。SEC 索引仅列披露，未计算持仓增减。可选 survey 字段含 date、bull、flat、bear，超过七天会拒绝构建。
+
+v2 试算取最低加仓额和手续费除以 1% 两者较大值，保留现金下限，限制在模拟新增预算内。额外回撤预算默认关闭。旧版静态报告独立运行，部分历史复盘内容为演示文本，不用于核对真实成交。详见 [更新记录](CHANGELOG.md)。
+
 ## 它解决的问题
 
 小资金做美股的真正难点不是选股，是**每次下跌时的判断成本**：
@@ -21,7 +41,7 @@
 
 ---
 
-## 快速开始
+## 原版静态日报快速开始
 
 ```bash
 git clone https://github.com/TommynotThome/Portfolio-Daily-Brief.git

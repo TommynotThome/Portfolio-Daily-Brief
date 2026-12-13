@@ -31,3 +31,16 @@ envs/
 .DS_Store
 Thumbs.db
 *.log
+
+# v2 runtime only
+.private/
+private/
+market*.html
+markets*.json
+signals*.json
+chart-lines*.json
+.env*
+*.local.json
+*.zip
+*.pdf
+*.png
